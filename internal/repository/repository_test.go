@@ -15,8 +15,7 @@ import (
 )
 
 func execSchema(db *sql.DB) {
-	schema := `
-	CREATE TABLE IF NOT EXISTS users (
+	schema := `CREATE TABLE IF NOT EXISTS users (
 		id        INTEGER PRIMARY KEY AUTOINCREMENT,
 		username  TEXT UNIQUE NOT NULL,
 		email     TEXT UNIQUE NOT NULL,
@@ -72,24 +71,24 @@ func TestUserLifecycle(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, id > 0)
 
-	found, err := repo.ByID(ctx, id)
+	found, err := repo.GetUserByID(ctx, id)
 	assert.NoError(t, err)
 	assert.Equal(t, user.Username, found.Username)
 	assert.Equal(t, user.Email, found.Email)
 	assert.Equal(t, user.Age, found.Age)
 
 	newEmail := "new@example.com"
-	err = repo.UpdateEmail(ctx, id, newEmail)
+	err = repo.UpdateUserEmail(ctx, id, newEmail)
 	assert.NoError(t, err)
 
-	found, err = repo.ByID(ctx, id)
+	found, err = repo.GetUserByID(ctx, id)
 	assert.NoError(t, err)
 	assert.Equal(t, newEmail, found.Email)
 
-	err = repo.Delete(ctx, id)
+	err = repo.DeleteUser(ctx, id)
 	assert.NoError(t, err)
 
-	_, err = repo.ByID(ctx, id)
+	_, err = repo.GetUserByID(ctx, id)
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, sql.ErrNoRows)
 }
@@ -122,14 +121,14 @@ func TestPostLifecycle(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, postID > 0)
 
-	posts, err := repo.ListByUser(ctx, userID)
+	posts, err := repo.ListPostByUser(ctx, userID)
 	assert.NoError(t, err)
 	assert.Len(t, posts, 1)
 	assert.Equal(t, post.Title, posts[0].Title)
 	assert.Equal(t, post.Content, posts[0].Content)
 	assert.Equal(t, post.Published, posts[0].Published)
 
-	posts, err = repo.ListByUser(ctx, 999)
+	posts, err = repo.ListPostByUser(ctx, 999)
 	assert.NoError(t, err)
 	assert.Empty(t, posts)
 }
@@ -213,7 +212,7 @@ func TestConcurrentCreateUser(t *testing.T) {
 	}
 
 	for _, id := range createdIDs {
-		user, err := repo.ByID(ctx, id)
+		user, err := repo.GetUserByID(ctx, id)
 		assert.NoError(t, err, "должно найти user с ID %d", id)
 		assert.True(t, expectedUsernames[user.Username],
 			"неожиданный username %s для ID %d", user.Username, id)
@@ -231,11 +230,11 @@ func TestUpdateDeleteNonExistent(t *testing.T) {
 	repo := NewRepo(db)
 	ctx := context.Background()
 
-	err := repo.UpdateEmail(ctx, 999, "nonexistent@example.com")
+	err := repo.UpdateUserEmail(ctx, 999, "nonexistent@example.com")
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "no rows affected")
 
-	err = repo.Delete(ctx, 999)
+	err = repo.DeleteUser(ctx, 999)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "no rows affected")
 }

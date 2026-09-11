@@ -2,14 +2,6 @@ package models
 
 import "time"
 
-type User struct {
-	ID        int64     `db:"id"`
-	Username  string    `db:"username"`
-	Email     string    `db:"email"`
-	Age       int       `db:"age"`
-	CreatedAt time.Time `db:"created_at"`
-}
-
 type Post struct {
 	ID        int64     `db:"id"`
 	UserID    int64     `db:"user_id"`
